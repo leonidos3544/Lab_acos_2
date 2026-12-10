@@ -1,2 +1,4 @@
 план
 Project plan updated
+First squash change
+Second squash change
