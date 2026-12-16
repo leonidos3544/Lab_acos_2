@@ -10,7 +10,13 @@ def load_notes():
     if not DATA_FILE.exists():
         return []
 
-    return json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    try:
+        return json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"Файл {DATA_FILE.name} содержит повреждённый JSON "
+            f"(строка {error.lineno})."
+        ) from error
 
 
 def save_notes(notes):
@@ -21,6 +27,8 @@ def save_notes(notes):
 
 
 def add_note(title, content):
+    if not title.strip():
+        raise ValueError("Заголовок заметки не может быть пустым.")
     notes = load_notes()
 
     note_id = max(
@@ -77,6 +85,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Notes Manager"
     )
+
     commands = parser.add_subparsers(
         dest="command",
         required=True
@@ -94,16 +103,22 @@ def main():
     delete = commands.add_parser("delete")
     delete.add_argument("id", type=int)
 
+    # Сначала получаем аргументы
     args = parser.parse_args()
 
-    if args.command == "add":
-        add_note(args.title, args.content)
-    elif args.command == "list":
-        list_notes()
-    elif args.command == "search":
-        search_notes(args.query)
-    elif args.command == "delete":
-        delete_note(args.id)
+    # Затем выполняем команду
+    try:
+        if args.command == "add":
+            add_note(args.title, args.content)
+        elif args.command == "list":
+            list_notes()
+        elif args.command == "search":
+            search_notes(args.query)
+        elif args.command == "delete":
+            delete_note(args.id)
+
+    except ValueError as error:
+        parser.exit(1, f"Ошибка: {error}\n")
 
 
 if __name__ == "__main__":
